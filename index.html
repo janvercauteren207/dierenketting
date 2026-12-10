@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dierenketting</title>
+<style>
+:root{--bg:#f3f1e7;--card:#fff;--ink:#1f2a1f;--soft:#667063;--acc:#2f6b3f;--bad:#a8322a;--line:#d9d6c6}
+@media(prefers-color-scheme:dark){:root{--bg:#141a15;--card:#1e261f;--ink:#eef0e6;--soft:#a3ad9f;--acc:#5fae74;--bad:#ef7d72;--line:#354036}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;padding:16px}
+main{max-width:560px;margin:auto}
+h1{text-align:center;margin:8px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,button{font:inherit;color:inherit;border-radius:9px;border:1px solid var(--line);background:var(--card);padding:10px 12px}
+input,select{width:100%}
+button{cursor:pointer}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.soft{color:var(--soft);font-size:.9em}
+#who{font-size:1.4em;font-weight:700}
+#timer{float:right;font-size:1.4em;font-weight:700}
+#prev{font-size:1.8em;font-weight:700;text-align:center;margin:10px 0 2px}
+#need{text-align:center}
+#msg{min-height:1.5em;margin-top:10px;font-weight:600}
+#msg.bad{color:var(--bad)}#msg.ok{color:var(--acc)}
+#code{font:700 2.4em monospace;letter-spacing:.15em;text-align:center;user-select:all;margin:6px 0 16px}
+#winScreen{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;padding:16px;overflow:auto}
+#winScreen .card{margin:auto;width:100%;max-width:420px;text-align:center}
+#winIcon{font-size:4em}
+#winTitle{font-size:1.9em;margin:6px 0}
+#bg{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat}
+.metfoto .card{background:color-mix(in srgb,var(--card) 80%,transparent)}
+.metfoto h1{background:var(--card);border-radius:14px}
+.metfoto #game .card:first-child{margin-bottom:35vh}
+#credit{position:fixed;right:8px;bottom:8px;max-width:calc(100% - 16px);font-size:.75em;background:var(--card);color:var(--soft);padding:3px 8px;border-radius:8px}
+.vink input{width:auto;margin-right:8px}
+.keuze{display:block;width:100%;text-align:left;margin-top:10px;padding:14px 16px;border:2px solid var(--acc)}
+.keuze b{display:block;font-size:1.15em}.keuze small{color:var(--soft);display:block}
+.terug{flex:0 0 auto;padding:6px 12px;margin-bottom:6px}
+#setupTitle{margin:6px 0 4px;font-size:1.3em}
+ol{padding-left:24px;margin:6px 0}
+.out{text-decoration:line-through;color:var(--soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<a id="credit" target="_blank" rel="noopener" hidden>Foto: Wikipedia (bron en maker)</a>
+<main>
+<h1>🐾 Dierenketting</h1>
+
+<section id="home" class="card">
+<p class="soft">Zeg om beurten een dier dat begint met de laatste <b>letter</b> van het vorige dier. Elk dier mag maar één keer.</p>
+<b>Hoe wil je spelen?</b>
+<button class="keuze" data-k="lokaal"><b>👥 Samen op dit toestel</b><small>Met vrienden aan dezelfde pc of telefoon</small></button>
+<button class="keuze" data-k="online"><b>🌍 Online met vrienden</b><small>Elk op een eigen toestel, met een spelcode</small></button>
+<button class="keuze" data-k="bot"><b>🤖 Tegen de bot</b><small>De computer is je tegenstander</small></button>
+<button class="keuze" data-k="solo"><b>🎯 Alleen spelen</b><small id="homeRecord">Verbeter je persoonlijk record</small></button>
+</section>
+
+<section id="setup" class="card" hidden>
+<button id="toMenu" type="button" class="terug">← Menu</button>
+<h2 id="setupTitle"></h2>
+<div id="modeBox"><label for="mode">Wat wil je doen?</label>
+<select id="mode"></select></div>
+<div id="onlineName"><label for="myname">Jouw naam</label><input id="myname" maxlength="20" placeholder="Naam"></div>
+<div id="codeBox"><label for="joincode">Spelcode</label><input id="joincode" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="bv. K7PQ2M"></div>
+<div id="localOpts">
+<label for="count">Aantal spelers</label>
+<input id="count" type="number" min="2" max="12" value="2">
+<label>Namen (optioneel)</label>
+<div id="names"></div>
+</div>
+<div id="botBox">
+<label for="botNiveau">Moeilijkheid</label>
+<select id="botNiveau">
+<option value="gemakkelijk">Gemakkelijk</option>
+<option value="gemiddeld">Gemiddeld</option>
+<option value="moeilijk">Moeilijk</option>
+<option value="extreem">Extreem</option>
+</select>
+</div>
+<div id="rules">
+<label for="strict">Hoe streng is "te algemeen"?</label>
+<select id="strict">
+<option value="mild">Mild: aap, uil en haai mogen (vogel en vis niet)</option>
+<option value="streng">Streng: ook aap, uil, haai … zijn te algemeen</option>
+</select>
+<label for="limit">Tijdslimiet per beurt</label>
+<select id="limit">
+<option value="0">Geen</option><option value="15">15 seconden</option><option value="30">30 seconden</option><option value="45">45 seconden</option><option value="60">60 seconden</option>
+</select>
+</div>
+<p id="recordInfo" class="soft"></p>
+<label class="vink"><input id="fotoAan" type="checkbox" checked> Foto van het dier op de achtergrond</label>
+<div class="row"><button id="start" class="primary">Start het spel</button></div>
+<p id="setupMsg" class="soft" aria-live="polite"></p>
+</section>
+
+<section id="lobby" class="card" hidden>
+<p>Deel deze spelcode met je vriend:</p>
+<div id="code"></div>
+<b>Spelers</b><ul id="lobbyPlayers"></ul>
+<p id="lobbyMsg" class="soft"></p>
+<div class="row"><button id="go" class="primary">Start het spel</button><button id="cancel">Verlaten</button></div>
+</section>
+
+<section id="game" hidden>
+<div class="card">
+<span id="timer"></span><div id="who"></div>
+<div id="prev"></div>
+<div id="need" class="soft"></div>
+<form id="form" autocomplete="off">
+<div class="row"><input id="word" placeholder="Typ een dier…" autocapitalize="off" spellcheck="false"></div>
+<div class="row"><button class="primary">Zeg dit dier</button><button type="button" id="giveup">Ik geef op</button></div>
+</form>
+<div id="msg" aria-live="polite"></div>
+<div id="vote" hidden>
+<p id="voteInfo" class="soft"></p>
+<div class="row"><button id="yes" class="primary">Goedkeuren</button><button id="no">Afkeuren</button></div>
+</div>
+<p id="waiting" class="soft" hidden></p>
+<div id="end" hidden><div class="row"><button id="again" class="primary">Opnieuw</button><button id="back">Instellingen</button><button id="menu2">Menu</button></div></div>
+</div>
+<div class="card"><b id="plTitle">Spelers</b><ul id="players"></ul><button id="leave" hidden>Spel verlaten</button></div>
+<div class="card"><b>Ketting (<span id="n">0</span>)</b><ol id="chain"></ol></div>
+</section>
+</main>
+
+<div id="winScreen" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
+<div class="card">
+<div id="winIcon"></div>
+<h2 id="winTitle"></h2>
+<p id="winReason"></p>
+<p id="winStats" class="soft"></p>
+<div class="row"><button id="winAgain" class="primary">Nog een keer</button></div>
+<div class="row"><button id="winClose">Bekijk de ketting</button><button id="winMenu">Menu</button></div>
+</div>
+</div>
+<script>
+// Elk item is één dier; synoniemen en andere schrijfwijzen staan na een |
+const SPECIFIEK = `
+aardvarken,aardwolf,aasgier,adder,agoeti,albatros,alligator,alpaca,alpensteenbok|steenbok,anaconda,ansjovis,appelvink,ara,axolotl,aalscholver,aal|paling,
+baardagame,baars,baviaan,banteng,barracuda,basilisk,bever,beverrat|nutria,bidsprinkhaan,bij|honingbij,bizon,blauwtong|blauwtongskink,bloedzuiger,boa|boa constrictor,boerenzwaluw,boomkikker,boomklever,boommarter,bonobo,bosuil,bosmuis,bruinvis,bruine beer,brulaap,buffel,buizerd,bultrug,bunzing,bromvlieg,blauwe vinvis,beluga|witte dolfijn,
+cavia,chimpansee,chinchilla,cheeta|cheetah|jachtluipaard,cobra,condor,coyote,
+dagpauwoog,damhert,das,dingo,dodaars,dodo,dolfijn,doodshoofdaapje,dromedaris,duif,duizendpoot,
+edelhert,eekhoorn,egel,eidereend,ekster,eland,emoe,ezel,everzwijn|wild zwijn|wildzwijn,
+fazant,fennek|woestijnvos,fitis,flamingo,forel,fret,fregatvogel,fuut,
+gaai|vlaamse gaai,gans,gazelle,gekko,gems,gerbil,gibbon,gier,giraf|giraffe,gnoe,goudvis,goudvink,goudhamster,gorilla,grasparkiet,grutto,gordeldier,garnaal,geit,grizzlybeer|grizzly,gierzwaluw,groene specht,
+haas,hamster,hamerhaai,haring,havik,heek,hermelijn,heremietkreeft,hommel,hond,hooiwagen,horzel,huismus|mus,huisspin,hyena,hazelworm,heilbot,hop,
+ibis,ijsbeer,ijsvogel,iguana|leguaan,impala,inktvis,
+jaguar,jakhals,jan-van-gent,
+kaaiman,kabeljauw,kakkerlak,kaketoe,kalkoen,kameel,kameleon,kanarie,kangoeroe,kapucijnaap,karekiet,karper,kat|poes,kauw,kemphaan,kerkuil,kievit,kip,kiwi,klipdas,koala,koe,koekoek,kolibrie,komodovaraan,konijn,koningsboa,koolmees,koraalduivel,kraai,kraanvogel,kreeft,krekel,krokodil,kwartel,kuifmees,kropgans,kokmeeuw,
+lama,lamprei,lantaarnvis,lemming,ringstaartmaki,libel,lieveheersbeestje,leeuw,leeuwerik,lijster,lintworm,linx|lynx,lepelaar,luiaard,luipaard|panter,
+maanvis,makreel,mammoet,mandril,manta|reuzenmanta,marmot,marter,meerkat|stokstaartje,meerkoet,meerval,merel,miereneter,mol,mossel,muilezel,muildier,muskusrat,muskusos,mestkever,meikever,mantarog,
+naaktslak,nachtegaal,narwal,neushoorn,neushoornvogel,nijlpaard|hippopotamus,nijlgans,nijlkrokodil,nandoe,neusaap,nerts,
+ocelot,octopus,oehoe,oeros,oester,okapi,olifant,ooievaar,oorworm|oorwurm,opossum|buidelrat,orang-oetan|orang-oetang|orangoetan|orangoetang,orka,oryx,otter,
+paard,paradijsvogel,panda|reuzenpanda,parelhoen,parkiet,patrijs,pauw,pelikaan,piranha,pissebed,poema|puma|bergleeuw,poolvos,pony,potvis,prairiehond,pijlstaartrog,python,pimpelmees,paardenbijter,
+quetzal,quokka,
+raaf,rat,ratelslang,regenworm|pier,reiger,rendier,ree,reuzenschildpad,rode panda,roek,roodborstje|roodborst,roerdomp,rode wouw|wouw,
+sardien|sardine,schaap,scholekster,schorpioen,sperwer,spreeuw,sprinkhaan,sneeuwluipaard,sneeuwuil,snoek,snoekbaars,steur,stekelbaars,stinkdier,struisvogel,serval,salamander,sidderaal,spitsmuis,steenarend,sijs,slechtvalk,snip,schol,springbok,
+tapir,tarantula|vogelspin,teek,termiet,tijger,tijgerhaai,tonijn,toekan,tortelduif,tong,tureluur,tuimelaar,
+uakari,vampiervleermuis,varaan,varken|zwijn,vink,vinvis,vleermuis,vlo,vos,vuurvlieg|glimworm,vuursalamander,veldmuis,
+wallaby,walrus,wasbeer,waterbuffel,waterhoen,wezel,wesp,wild konijn,wisent,witte haai|grote witte haai,wolf,wombat,wulp,walvishaai,waterschildpad,wijngaardslak,winterkoning,wandelende tak,
+xerus,
+yak|jak,
+zalm,zebra,zebravink,zeearend,zeehond,zeekoe,zeeleeuw,zeepaardje,zeester,zeeduivel,zwaan,zwaardvis,zwaluw,zilvervisje,zeeotter,zeeschildpad,zeeolifant,
+ijsduiker,mierenegel,
+sneeuwhaas,poolhaas,ijshaai,leeuwaapje,penseelaapje,doodskopvlinder,atalanta,citroenvlinder,koolwitje,olm,uistiti,herdershond,aardeekhoorn,aardmuis,afrikaanse olifant,aziatische olifant,bosolifant,alpenmarmot,anoa,argali,armadillo,aye-aye|vingerdier,babirusa,bergzebra,steppezebra,bergzebra,bergeend,berggorilla,laaglandgorilla,bongo,bosbok,boskat,wilde kat,bosolifant,bruinrat,zwarte rat,woelrat,muskaatrat,buidelwolf,tasmaanse tijger,tasmaanse duivel,buidelmuis,buideleekhoorn,boomkangoeroe,rode reuzenkangoeroe,boomstekelvarken,stekelvarken,capibara|waterzwijn,caracal,civetkat,coati|neusbeer,degoe,dikdik,doejong,dwergmuis,dwerghamster,dwergnijlpaard,dwergkonijn,dwergvleermuis,rosse vleermuis,watervleermuis,eikelmuis,hazelmuis,relmuis,elandantilope,fretkat|fossa,gaviaal,gayal,gelada,genet,goudjakhals,gaur,gerenoek,goudhaas,grondeekhoorn,grijze eekhoorn,grijze wolf,grijze zeehond,gewone zeehond,griend,gewone dolfijn,gorilla,guanaco,gundi,halsbandpekari|pekari,hamsterrat,hartenbeest,hoelman,honingbeer|kinkajoe,honingdas|ratel,huiskat,huismuis,indri,irbis,jaguarundi,jerboa|springmuis,kafferbuffel,kaapse buffel,kantjil|dwerghert,klapmuts,klipspringer,kodiakbeer,koedoe,kouprey,kraagbeer,lippenbeer,maleise beer,brilbeer,zwarte beer,zonnebeer,langoer,lori|plompe lori,galago,vogelbekdier,mierenegel,mara,margay,marlijn,mangoest,ichneumon,moeflon,muntjak,mantelbaviaan,naakte molrat,molrat,nijlgau,neushoornvis,nerts,noordse woelmuis,rosse woelmuis,nyala,numbat,oncilla,onager,ocelot,ozelot,pallaskat,pampashaas,pangolin|schubdier,paca,przewalskipaard,patas|huzaaraap,penseelaap,tamarin,leeuwaapje,doodshoofdaapje,rolstaartaap,spinaap,wolaap,slingeraap,resusaap,java-aap,magot|berberaap,mandril,drill,colobusaap,franjeaap,gibbon,siamang,tarsier|spookdier,vari,sifaka,potto,rosse eekhoorn,rode eekhoorn,rode vos,poolwolf,manenwolf,zandkat,serval,sneeuwluipaard,nevelpanter,zwarte panter,sabeltandtijger,siberische tijger,bengaalse tijger,sumatraanse tijger,afrikaanse wilde hond,wasbeerhond,boshond,steenmarter,sabelmarter,zeeotter,reuzenotter,veelvraat,zorilla,skunk,saiga,sambar,axishert,waterbok,steenbok,sitatoenga,takin,tamandoea,tahr,tenrek,toepaja,trekmuis,tijgerkat,leeuwtijger|lijger,tijgon,muildier|muilezel,zeboe,yak,wolharige neushoorn,witte neushoorn,zwarte neushoorn,wrattenzwijn,penseelzwijn,boszwijn,wangzakeekhoorn,vliegende eekhoorn,vliegende hond,vleerhond,vliegende vos,zeeluipaard,zeebeer,gewone vinvis,dwergvinvis,orka,potvis,grienddolfijn,tuimelaar,spitssnuitdolfijn,rivierdolfijn,noordkaper,groenlandse walvis,grijze walvis,woestijnrat,renmuis,aguti,viscacha,rotsklipdas,bergleeuw,ijsvos,gevlekte hyena,gestreepte hyena,aardwolf,bush baby,wapiti,kariboe,pater davidshert,sikahert,muskushert,windhond,terriër,spaniël,aalscholver,alk,alpenkauw,alpengierzwaluw,amazonepapegaai,aratinga,arendbuizerd,appelvink,auerhoen,azuurmees,baardman|baardmannetje,baardgier,lammergier,barmsijs,beflijster,bergeend,bergfluiter,bijeneter,blauwborst,blauwe reiger,zilverreiger,grote zilverreiger,purperreiger,kwak,koereiger,ralreiger,blauwe kiekendief,bruine kiekendief,grauwe kiekendief,bokje,bontbekplevier,bonte strandloper,bonte vliegenvanger,grauwe vliegenvanger,boomkruiper,boomleeuwerik,boompieper,boomvalk,bosrietzanger,bosruiter,brandgans,brilduiker,buulbuul,casuaris|kasuaris,cettis zanger,cirlgors,citroenkanarie,dwerggans,dwergmeeuw,dwergstern,dwergarend,draaihals,drieteenmeeuw,drieteenstrandloper,duinpieper,dwerguil,edelpapegaai,eidereend,europese kanarie,emoe,flamingo,frankolijn,fluiter,geelgors,geelpootmeeuw,gekraagde roodstaart,zwarte roodstaart,gele kwikstaart,witte kwikstaart,grote gele kwikstaart,glanskop,matkop,goudhaan|goudhaantje,vuurgoudhaan,goudplevier,goudfazant,goudvink,grasmus,graspieper,grauwe gans,grauwe klauwier,klapekster,griel,groenling,groenpootruiter,grote lijster,zanglijster,grote bonte specht,kleine bonte specht,zwarte specht,grote zaagbek,middelste zaagbek,grote stern,grote mantelmeeuw,kleine mantelmeeuw,zilvermeeuw,stormmeeuw,haakbek,harpij,heggenmus,helmparelhoen,hoatzin,holenduif,houtduif,stadsduif,turkse tortel,zomertortel,houtsnip,huiszwaluw,oeverzwaluw,ijseend,ijsgors,jabiroe,jacana,jufferkraanvogel,kakapo,kalkoengier,kanoet|kanoetstrandloper,kardinaal,kea,keizerpinguïn,koningspinguïn,adeliepinguïn,ezelspinguïn,rotspinguïn,kerkuil,steenuil,ransuil,velduil,bosuil,oehoe,sneeuwuil,kerkuil,kleine karekiet,grote karekiet,kleine zwaan,knobbelzwaan,wilde zwaan,zwarte zwaan,kleine plevier,klutenplevier,kluut,knobbeleend,koereiger,koperwiek,kramsvogel,kruisbek,krakeend,kuifduiker,kuifeend,kuifleeuwerik,kuifaalscholver,kolgans,rotgans,rietgans,nijlgans,canadagans|canadese gans,sneeuwgans,casarca,lachmeeuw|kokmeeuw,lachvogel|kookaburra,lierstaartvogel|liervogel,mandarijneend,maraboe,meerkoet,middelste bonte specht,mandarijneend,muskuseend,wilde eend,wintertaling,zomertaling,slobeend,smient,pijlstaart,tafeleend,toppereend,zee-eend,nachtzwaluw,nandoe,neushoornvogel,nonnetje,noordse stern,visdief,zwarte stern,notenkraker,oeverloper,oeverpieper,oeraluil,ortolaan,paapje,roodborsttapuit,tapuit,palmtortel,papegaaiduiker,parelduiker,roodkeelduiker,pestvogel,pijlstormvogel,stormvogel,pitta,poelruiter,porseleinhoen,putter|distelvink,purperkoet,waterral,regenwulp,reuzenstern,ringmus,rietgors,rietzanger,snor,rode wouw,zwarte wouw,rosse grutto,rotszwaluw,rouwkwikstaart,secretarisvogel,schoenbekooievaar|schoenbek,slangenarend,visarend,steenarend,zeearend,keizerarend,harpij-arend,sperweruil,spotvogel,spotlijster,staartmees,zwarte mees,pimpelmees,koolmees,kuifmees,steenloper,steltkluut,strandleeuwerik,strandplevier,suikervogel,taigagaai,tangare,tjiftjaf,toerako,torenvalk,slechtvalk,boomvalk,smelleken,roodpootvalk,giervalk,sakervalk,tuinfluiter,tuinleeuwerik,tuinzwaluw,urubu,veldleeuwerik,vink,keep,vale gier,monniksgier,aasgier,visdiefje,watersnip,waterpieper,waterspreeuw,wespendief,wielewaal,wilgenzanger,witgat,wouwaap|woudaap,xenops,ijsduiker,zandhoen,zanggors,zilverplevier,zwartkop,zwarte ibis,heilige ibis,rode ibis,zwarte ooievaar,ara,roodstaartpapegaai,grijze roodstaart,agapornis|dwergpapegaai,valkparkiet,halsbandparkiet,monniksparkiet,rosella,lorikeet,toekan,arassari,neushoornraaf,honingzuiger,honingeter,prieelvogel,wevervogel,diamantvink,rijstvogel,tijgervink,beo,spreeuw,quetzal,trogon,motmot,todie,jakamar,baardvogel,muisvogel,tinamoe,megapode,hokko,kuifhoen,korhoen,sneeuwhoen,moerassneeuwhoen,steenpatrijs,rode patrijs,kwartelkoning,trap|grote trap,kiwi,moa,dodo,albatros,jan-van-gent,anhinga|slangenhalsvogel,fregatvogel,keerkringvogel,schaarbek,vorkstaartmeeuw,kleine jager,grote jager,zeekoet,rosse franjepoot,franjepoot,kemphaan,krombekstrandloper,tureluur,zwarte ruiter,wulp,grutto,aal,alver,ansjovis,anemoonvis|clownvis,arapaima,barbeel,baars,bermpje,beekforel,regenboogforel,beekprik,bittervoorn,blankvoorn,rietvoorn|ruisvoorn,winde,kopvoorn,serpeling,bliek|kolblei,brasem,blauwvintonijn,bot,schar,tarbot,griet,heilbot,schol,tong,tarpon,barracuda,diklipharder|harder,doktersvis,drakenvis,duivelsrog,elft,fint,elrits,engelvis,zee-engel,egelvis,kogelvis,koffervis,geep,giebel,riviergrondel,goudbrasem,dorade,grouper,tandbaars,zeebaars,snoekbaars,pos,zonnebaars,forelbaars,guppy,platy,zwaarddrager,neontetra,discusvis,maanvis,vechtvis|siamese kempvis,gurami,goudwinde,graskarper,kroeskarper,karper,zeelt,meerval,houting,horsmakreel,makreel,koolvis,pollak,schelvis,wijting,leng,lodde,lamprei,zeeprik,rivierprik,lantaarnvis,hengelvis,zeeduivel,koraalduivel,lionvis,steenvis,schorpioenvis,pieterman,poon|knorhaan,rode poon,mul|zeebarbeel,murene,congeraal|zeepaling,sidderaal,sidderrog,pijlstaartrog,adelaarsrog,zaagrog,zaagvis,zaaghaai,hondshaai,doornhaai,blauwe haai,reuzenhaai,walvishaai,witte haai,tijgerhaai,stierhaai,citroenhaai,voshaai,makreelhaai|mako,rifhaai,verpleegsterhaai,koboldhaai,wobbegong,remora|zuigvis,marlijn,zeilvis,zwaardvis,vliegende vis,napoleonvis,papegaaivis,picassovis,trekkersvis,vlindervis,keizersvis,zeenaald,zeepaardje,zeedraakje,stekelbaars,driedoornige stekelbaars,spiering,vlagzalm,zalm,steur,sterlet,beluga steur,sprot,haring,sardien,pelser,sardinella,kabeljauw,koolvis,victoriabaars,nijlbaars,tilapia,pangasius,piranha,pacu,kwabaal,modderkruiper,grote modderkruiper,roofblei,sneep,vetje,zonnevis,quagga,coelacant,longvis,slijkspringer,botervis,slijmvis,snotolf,zeewolf,zeedonderpad,donderpad,rivierdonderpad,labyrintvis,schuttersvis,maanvis,adder,anaconda,python,ratelslang,ringslang,gladde slang,zandslang,korenslang,melkslang,koningsslang,koningscobra,brilslang,mamba|zwarte mamba,groene mamba,koraalslang,zeeslang,gifslang,pofadder,hoornadder,lanspuntslang,boomslang,wurgslang,netpython,tijgerpython,koningspython,anolis,agame,baardagame,waterdraak,basilisk,gila-monster|gilamonster,korsthagedis,zandhagedis,muurhagedis,levendbarende hagedis,smaragdhagedis,hazelworm,skink,tegu,varaan,nijlvaraan,komodovaraan,brughagedis|tuatara,gekko,tokeh,kameleon,leguaan,iguana,zeeleguaan,kraaghagedis,bergduivel|moloch,alligator,kaaiman,krokodil,nijlkrokodil,gaviaal,landschildpad,zeeschildpad,soepschildpad,karetschildpad,lederschildpad,moerasschildpad,roodwangschildpad,reuzenschildpad,bijtschildpad,doosschildpad,griekse landschildpad,bruine kikker,groene kikker,heikikker,poelkikker,meerkikker,brulkikker,pijlgifkikker,gifkikker,roodoogmakikikker,klauwkikker,gewone pad,rugstreeppad,vroedmeesterpad,knoflookpad,vuurbuikpad,geelbuikvuurpad,reuzenpad|agapad,kamsalamander,alpenwatersalamander,kleine watersalamander,vinpootsalamander,vuursalamander,reuzensalamander,olm,axolotl,wormsalamander,aardhommel,akkerhommel,steenhommel,metselbij,houtbij,zandbij,werkbij,hoornaar,graafwesp,sluipwesp,galwesp,limonadewesp,bosmier,rode bosmier,wegmier,vuurmier,bladsnijdersmier,faraomier,huisvlieg,zweefvlieg,strontvlieg,vleesvlieg,fruitvlieg,daas,tseetseevlieg,eendagsvlieg,haft,steenvlieg,schietmot|kokerjuffer,gaasvlieg,schorpioenvlieg,steekmug,malariamug,tijgermug,dansmug,langpootmug,knut,waterjuffer,weidebeekjuffer,glazenmaker,keizerlibel,heidelibel,oeverlibel,korenbout,veldkrekel,huiskrekel,veenmol,sabelsprinkhaan,treksprinkhaan,oorworm,kakkerlak,wandelend blad,wandelende tak,bidsprinkhaan,boktor,loopkever,goudtor|gouden tor,tapijtkever,meeltor,meelworm,houtworm,snuitkever,coloradokever,neushoornkever,vliegend hert,herculeskever,goliathkever,scarabee,mestkever,doodgraver,meikever,junikever,rozenkever,glimworm,lieveheersbeestje,waterkever,geelgerande waterroofkever|geelrand,schrijvertje,bootsmannetje,schaatsenrijder,waterschorpioen,stinkwants,bedwants,vuurwants,cicade,bladluis,schildluis,hoofdluis,schaamluis,houtluis,boekenluis,stofluis,kattenvlo,hondenvlo,zilvervisje,ovenvisje,springstaart,kleermot,wasmot,uilvlinder,dagpauwoog,nachtpauwoog,kleine vos,grote vos,atalanta,distelvlinder,citroenvlinder,koolwitje,oranjetipje,koninginnenpage,koningspage,monarchvlinder,admiraalvlinder,parelmoervlinder,blauwtje,icarusblauwtje,vuurvlinder,zandoogje,bont zandoogje,gehakkelde aurelia,landkaartje,morpho,atlasvlinder,zijderups,zijdevlinder,doodshoofdvlinder,pijlstaartvlinder,kolibrievlinder,processierups,eikenprocessierups,emelt,ritnaald,kruisspin,wolfspin,springspin,krabspin,tijgerspin,wespspin,waterspin,trilspin,zebraspin,zwarte weduwe,vogelspin,tarantula,hooiwagen,schorpioen,teek,mijt,huisstofmijt,spintmijt,miljoenpoot,duizendpoot,pissebed,regenworm,zeepier,wadpier,bloedzuiger,lintworm,spoelworm,aarsmade,platworm,naaktslak,huisjesslak,wijngaardslak,segrijnslak,tuinslak,poelslak,wulk,alikruik,kauri,zeeslak,zeenaaktslak,mossel,oester,kokkel,sint-jakobsschelp|jakobsschelp,scheermes,strandgaper,nonnetje,zwanenmossel,driehoeksmossel,octopus,inktvis,pijlinktvis,zeekat|sepia,nautilus,reuzeninktvis,oorkwal,kompaskwal,haarkwal,zeepaddenstoel,ribkwal,kwallenpoliep,portugees oorlogsschip,zeeanemoon,zeester,slangster,zee-egel,zeekomkommer,zeelelie,strandkrab,noordzeekrab,heremietkreeft,rivierkreeft,langoest,langoustine|noorse kreeft,krill,garnaal,gamba|reuzengarnaal,steurgarnaal,vlokreeft,watervlo,zeepok,eendenmossel,degenkrab,spinkrab,wenkkrab,kokoskrab|klapperdief,wolhandkrab,bidsprinkhaankreeft,beerdiertje,pantoffeldiertje,amoebe,kanarie
+`;
+// Brede groepsnamen: mogen in milde modus, niet in strenge modus
+const GROEP = `lemur|maki,lori,pinguïn|pinguin,plevier,stern,kwikstaart,grondel,lipvis,tetra,rups,tamarin,galago,spaniël,terriër,aap,antilope,arend|adelaar,beer,eend,haai,hagedis,hert,kever,kikker,krab,kwal,meeuw,mees,mier,mug,muis,pad,papegaai,rog,schildpad,slak,slang,specht,spin,uil,valk,vlieg,vlinder,walvis,worm,tor,mot,luis,sprot`;
+// Altijd te algemeen
+const ALGEMEEN = `mensaap,koraal,spons,poliep,dier,beest,vogel,vis,insect|insekt,zoogdier,reptiel,amfibie,roofdier,roofvogel,knaagdier,huisdier,boerderijdier,wild dier,zeedier,waterdier,weekdier,schaaldier,geleedpotige,ongedierte,vee,herbivoor,carnivoor,omnivoor,watervogel,zangvogel,trekvogel,herkauwer,buideldier,primaat,ongewervelde,gewervelde`;
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'');
+const DB = new Map();
+const LABEL = new Map();   // dier-id -> schrijfwijze, zodat de bot de naam goed kan zeggen
+function load(text,type){
+  for(const item of text.split(',')){
+    const raw=item.trim().split('|').map(x=>x.trim());
+    const names=raw.map(norm).filter(Boolean); if(!names.length) continue;
+    const known=names.find(n=>DB.has(n));
+    const entry=known?DB.get(known):{id:names[0],type};
+    if(!LABEL.has(entry.id)) LABEL.set(entry.id,raw.find(x=>norm(x)));
+    for(const n of names) if(!DB.has(n)) DB.set(n,entry);
+  }
+}
+const EIGEN = /*EIGEN-START*/[{"namen":"rob|zeehond","type":"specifiek"},{"namen":"stierkikker|brulkikker","type":"specifiek"},{"namen":"daas|steekvlieg","type":"specifiek"},{"namen":"lijger","type":"specifiek"},{"namen":"oorworm|oorwurm|tenenknijper","type":"specifiek"},{"namen":"scheit","type":"specifiek"},{"namen":"bastaardkikker","type":"specifiek"},{"namen":"zezel","type":"specifiek"},{"namen":"zeebrapaard","type":"specifiek"},{"namen":"gaap","type":"specifiek"},{"namen":"zebrapaard","type":"specifiek"},{"namen":"ijsvogelvlinder","type":"specifiek"},{"namen":"kleine ijsvogelvlinder","type":"specifiek"},{"namen":"grote ijsvogelvlinder","type":"specifiek"},{"namen":"geelwangschildpad","type":"specifiek"},{"namen":"reuzenduizendpoot","type":"specifiek"},{"namen":"rosse eekhoorn|rode eekhoorn","type":"specifiek"},{"namen":"kever","type":"algemeen"},{"namen":"eenoogkreeft|roeipootkreeft","type":"specifiek"},{"namen":"zeekoe|lamantijn","type":"specifiek"},{"namen":"rund","type":"specifiek"},{"namen":"leguaan","type":"specifiek"},{"namen":"lentelangpoot","type":"specifiek"},{"namen":"zeeanemoon|anemoon","type":"specifiek"},{"namen":"trips","type":"specifiek"},{"namen":"halsbandpekari|pekari|navelzwijn","type":"specifiek"},{"namen":"keizerspinguïn","type":"specifiek"},{"namen":"stekelaal","type":"specifiek"},{"namen":"gup|guppie","type":"specifiek"}]/*EIGEN-END*/;
+function vulAan(lijst){
+  for(const {namen,type} of lijst){
+    const n=namen.split('|').map(norm).filter(Boolean); if(!n.length) continue;
+    const bekend=n.find(x=>DB.has(x));
+    const entry={id:bekend?DB.get(bekend).id:n[0],type};
+    if(!LABEL.has(entry.id)) LABEL.set(entry.id,namen.split('|').map(x=>x.trim()).find(x=>norm(x)));
+    // ook de andere namen van een bekend dier krijgen de nieuwe soort
+    for(const [k,v] of DB) if(v.id===entry.id) DB.set(k,entry);
+    for(const x of n) DB.set(x,entry);
+  }
+}
+load(SPECIFIEK,'specifiek'); load(GROEP,'groep'); load(ALGEMEEN,'algemeen');
+vulAan(EIGEN);
+const FOTOS = /*FOTO-START*/[{"namen":["gaap"],"src":"data:image/jpeg;base64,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"}]/*FOTO-END*/;
+const WEG = /*WEG-START*/[{"namen":"leeuwtijger","basis":["leeuwtijger"],"eigen":[]},{"namen":"siberische steenbok","basis":[],"eigen":[{"namen":"siberische steenbok","type":"specifiek"}]},{"namen":"spaanse steenbok","basis":[],"eigen":[{"namen":"spaanse steenbok","type":"specifiek"}]},{"namen":"waliasteenbok","basis":[],"eigen":[{"namen":"waliasteenbok","type":"specifiek"}]},{"namen":"schijt","basis":[],"eigen":[{"namen":"schijt","type":"specifiek"}]},{"namen":"koe","basis":["koe"],"eigen":[]},{"namen":"iguana","basis":["iguana"],"eigen":[]},{"namen":"xerus","basis":["xerus"],"eigen":[]},{"namen":"neushoornraaf","basis":["neushoornraaf"],"eigen":[]},{"namen":"teckel|dashond","basis":["teckel","dashond"],"eigen":[]}]/*WEG-END*/;
+for(const w of WEG) for(const n of w.basis) DB.delete(n);
+
+// Alleen de schrijfwijze telt: laatste letter = eerste letter
+function sluitAan(vorig,nieuw){
+  return !vorig || norm(vorig).slice(-1)===norm(nieuw)[0];
+}
+
+// Geeft {status:'ok'|'fout'|'onbekend', tekst, id}
+function beoordeel(invoer,vorig,gebruikt,streng){
+  const w=norm(invoer);
+  if(!w) return {status:'fout',tekst:'Typ eerst een dier.'};
+  const d=DB.get(w);
+  if(d&&(d.type==='algemeen'||(streng&&d.type==='groep')))
+    return {status:'fout',tekst:`"${invoer}" is te algemeen. Noem een specifieker dier.`};
+  const id=d?d.id:w;
+  if(gebruikt.has(id)) return {status:'fout',tekst:`"${invoer}" is al gezegd (of een andere naam voor een dier dat al aan bod kwam).`};
+  if(!sluitAan(vorig,invoer)) return {status:'fout',tekst:`"${invoer}" sluit niet aan op "${vorig}".`};
+  if(!d) return {status:'onbekend',id,tekst:`"${invoer}" staat niet in de lijst.`};
+  return {status:'ok',id,tekst:`${invoer} is goed!`};
+}
+
+if(typeof document!=='undefined'){
+const $=id=>document.getElementById(id);
+const PEER_URL='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const PREFIX='dierenketting-spel-';
+// Tussenserver (TURN): zet de gegevens van je gratis account tussen de haakjes, zie de uitleg bij de game
+const TURN=/*TURN-START*/[{urls:'stun:stun.relay.metered.ca:80'},{urls:'turn:global.relay.metered.ca:80',username:'47561bbd524fffa1c18acb36',credential:'/oiPuzicm5kUsW+Z'},{urls:'turn:global.relay.metered.ca:80?transport=tcp',username:'47561bbd524fffa1c18acb36',credential:'/oiPuzicm5kUsW+Z'},{urls:'turn:global.relay.metered.ca:443',username:'47561bbd524fffa1c18acb36',credential:'/oiPuzicm5kUsW+Z'},{urls:'turns:global.relay.metered.ca:443?transport=tcp',username:'47561bbd524fffa1c18acb36',credential:'/oiPuzicm5kUsW+Z'}]/*TURN-END*/;
+const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},...TURN]}};
+// mode: 'lokaal' (1 toestel), 'solo' (alleen), 'host' (maakt het spel) of 'gast' (doet mee)
+let mode='lokaal', peer=null, conns=new Map(), hostConn=null, myId='host', code='';
+let S=null;            // spelstatus; enkel lokaal/solo/host past die aan
+const local=()=>mode==='lokaal'||mode==='solo'||mode==='bot';
+// persoonlijke records, per combinatie van strengheid en tijdslimiet (blijven bewaard in deze browser)
+const REC='dierenketting-records-v1';
+let opslagOK=true;
+try{localStorage.setItem(REC+'-test','1');localStorage.removeItem(REC+'-test')}catch(e){opslagOK=false}
+function recs(){try{return JSON.parse(localStorage.getItem(REC))||{}}catch(e){return {}}}
+function getRec(k){return +recs()[k]||0}
+function setRec(k,n){try{const r=recs();r[k]=n;localStorage.setItem(REC,JSON.stringify(r))}catch(e){opslagOK=false}}
+function recKey(){return ($('strict').value==='streng'?'streng':'mild')+'-'+$('limit').value}
+function recLabel(k){const [s,l]=k.split('-');return s+', '+(l==='0'?'geen tijdslimiet':l+' s')}
+const dieren=n=>n+(n===1?' dier':' dieren');
+let tick=null, deadline=0, clock=null, sentWord=false;
+
+function aantal(){return Math.min(12,Math.max(2,parseInt($('count').value,10)||2))}
+function nameFields(){
+  const old=[...$('names').children].map(i=>i.value);
+  $('names').replaceChildren(...Array.from({length:aantal()},(_,i)=>{
+    const e=document.createElement('input');e.placeholder='Speler '+(i+1);e.value=old[i]||'';e.maxLength=20;e.style.marginBottom='6px';return e;}));
+}
+$('count').oninput=nameFields;nameFields();
+
+function showMode(){
+  const m=$('mode').value;
+  $('localOpts').hidden=m!=='lokaal';
+  $('onlineName').hidden=m==='lokaal'||m==='solo'||m==='bot';
+  $('codeBox').hidden=m!=='gast';
+  $('rules').hidden=m==='gast';
+  $('botBox').hidden=m!=='bot';
+  $('start').textContent={lokaal:'Start het spel',solo:'Start het spel',bot:'Start het spel',host:'Maak spelcode',gast:'Doe mee'}[m]||'';
+  const r=getRec(recKey());
+  $('recordInfo').hidden=m!=='solo';
+  $('recordInfo').textContent=m==='solo'
+    ?`Jouw record (${recLabel(recKey())}): ${r?dieren(r):'nog geen'}.`+(opslagOK?'':' Let op: deze browser bewaart geen records.'):'';
+  setupMsg('');
+}
+$('mode').onchange=showMode;$('strict').onchange=showMode;$('limit').onchange=showMode;
+function setupMsg(t){$('setupMsg').textContent=t}
+function screen(name){for(const s of ['home','setup','lobby','game'])$(s).hidden=s!==name}
+
+// ---------- menu ----------
+let autoLimit=false;
+const TITELS={lokaal:'Samen op dit toestel',online:'Online met vrienden',solo:'Alleen spelen',bot:'Tegen de bot'};
+function openSetup(k){
+  const opts={lokaal:[['lokaal','']],online:[['host','Ik maak een spel aan'],['gast','Ik doe mee met een spelcode']],solo:[['solo','']],bot:[['bot','']]}[k];
+  $('mode').replaceChildren(...opts.map(([v,t])=>new Option(t,v)));
+  $('modeBox').hidden=k!=='online';
+  $('setupTitle').textContent=TITELS[k];
+  // alleen spelen: standaard 30 seconden per dier, anders is er geen uitdaging
+  if(k==='solo'&&$('limit').value==='0'){$('limit').value='30';autoLimit=true}
+  else if(k!=='solo'&&autoLimit){$('limit').value='0';autoLimit=false}
+  screen('setup');showMode();
+}
+function updateHome(){
+  const best=Math.max(0,...Object.values(recs()).map(Number));
+  $('homeRecord').textContent=best?`Jouw beste record: ${dieren(best)}`:'Verbeter je persoonlijk record';
+}
+function toMenu(){reset();updateHome();screen('home')}
+for(const b of document.querySelectorAll('.keuze')) b.onclick=()=>openSetup(b.dataset.k);
+$('toMenu').onclick=toMenu;$('menu2').onclick=toMenu;$('winMenu').onclick=toMenu;
+function li(text,cls){const e=document.createElement('li');e.textContent=text;if(cls)e.className=cls;return e}
+const myName=()=>$('myname').value.trim().slice(0,20);
+
+// ---------- spelverloop (lokaal en host) ----------
+function newState(players){
+  return {phase:'lobby',players,turn:0,chain:[],used:[],strict:$('strict').value==='streng',limit:+$('limit').value,
+          left:0,over:false,pending:null,msg:'',cls:'',turnNo:0};
+}
+function say(t,c){S.msg=t;S.cls=c||''}
+function stopClock(){clearInterval(tick);tick=null}
+function startClock(){
+  stopClock(); if(!S.limit||S.over) return;
+  deadline=Date.now()+S.left*1000;
+  tick=setInterval(()=>{
+    S.left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    if(S.left<=0){eliminate(S.turn,'Tijd om!');update()}
+  },250);
+}
+function begin(){
+  S.players.forEach(p=>p.out=false);
+  Object.assign(S,{phase:'spel',turn:0,chain:[],used:[],over:false,pending:null,msg:'',cls:'',left:S.limit,turnNo:S.turnNo+1,newRec:false});
+  startClock();update();
+}
+function nextTurn(){
+  do{S.turn=(S.turn+1)%S.players.length}while(S.players[S.turn].out);
+  S.left=S.limit;S.turnNo++;startClock();
+}
+function eliminate(i,reason){
+  const p=S.players[i]; if(S.over||p.out) return;
+  const wasTurn=i===S.turn;
+  p.out=true;
+  if(mode==='solo'){stopClock();S.pending=null;S.over=true;say(`${reason} Het spel is voorbij.`,'bad');finishSolo();return}
+  say(`${reason} ${p.name} ligt eruit.`,'bad');
+  if(wasTurn) S.pending=null;
+  if(S.players.filter(x=>!x.out).length===1){stopClock();S.pending=null;S.over=true}
+  else if(wasTurn) nextTurn();
+}
+function finishSolo(){
+  const n=S.chain.length, old=getRec(S.key);
+  S.oldRec=old;S.newRec=n>old;if(S.newRec)setRec(S.key,n);
+  S.best=Math.max(old,n);
+}
+function accept(word,id){
+  S.used.push(id);S.chain.push({word,by:S.players[S.turn].name});say(`✔ ${word} is goed!`,'ok');nextTurn();
+}
+// Elke actie komt hier binnen, met de id van het toestel dat ze stuurt
+function act(from,a){
+  if(!S||S.phase!=='spel'||S.over||!a) return;
+  const myTurn=mode==='bot'?(from==='bot')===!!S.players[S.turn].bot:(local()||S.players[S.turn].cid===from);
+  if(a.type==='word'&&myTurn&&!S.pending){
+    const word=String(a.word||'').trim().slice(0,60);
+    const r=beoordeel(word,S.chain.at(-1)?.word,new Set(S.used),S.strict);
+    if(r.status==='ok') accept(word,r.id);
+    else if(r.status==='fout') say('✘ '+r.tekst,'bad');
+    else if(r.status==='onbekend'&&(mode==='solo'||mode==='bot')) say('✘ '+r.tekst+' Probeer een ander dier.','bad');
+    else {S.pending={word,id:r.id};stopClock();say(r.tekst,'bad')}
+  } else if(a.type==='giveup'&&myTurn&&!S.pending){
+    eliminate(S.turn,'Opgegeven.');
+  } else if(a.type==='vote'&&S.pending){
+    // online mag je je eigen woord niet goedkeuren
+    if(!local()&&(myTurn||!S.players.some(p=>p.cid===from))) return;
+    if(a.word!==S.pending.word) return;
+    const {word,id}=S.pending;S.pending=null;
+    if(a.ok===true)accept(word,id)
+    else {say(`✘ "${word}" is afgekeurd. Probeer een ander dier.`,'bad');startClock()}
+  }
+  update();
+}
+function update(){
+  if(mode==='host') for(const [cid,c] of conns) if(c.open) c.send({type:'state',state:S,you:cid});
+  render();planBot();
+}
+// ---------- de bot ----------
+const BOT_NIVEAU={gemakkelijk:100,gemiddeld:125,moeilijk:150,extreem:175};
+let botTimer=null;
+function botKandidaten(prev){
+  const L=prev?norm(prev).slice(-1):null,used=new Set(S.used),uit=[];
+  for(const [k,v] of DB){
+    if(v.type!=='specifiek'||k!==v.id||used.has(v.id)) continue;
+    if(L&&k[0]!==L) continue;
+    const naam=LABEL.get(v.id)||k;
+    if(beoordeel(naam,prev,used,S.strict).status==='ok') uit.push(naam);
+  }
+  return uit;
+}
+function botMove(no){
+  botTimer=null;
+  if(mode!=='bot'||!S||S.over||S.turnNo!==no||!S.players[S.turn].bot) return;
+  if(S.chain.length>=BOT_NIVEAU[S.bot]){act('bot',{type:'giveup'});return}
+  const kand=botKandidaten(S.chain.at(-1)?.word);
+  if(!kand.length){act('bot',{type:'giveup'});return}
+  act('bot',{type:'word',word:kand[Math.floor(Math.random()*kand.length)]});
+}
+function planBot(){
+  if(mode!=='bot'||!S||S.over||S.phase!=='spel'||S.pending||!S.players[S.turn].bot||botTimer) return;
+  const no=S.turnNo;
+  // de bot denkt langer na naarmate de ketting groeit: 3 s, en elke 20 dieren 1 s extra (nooit langer dan de tijdslimiet)
+  const sec=3+Math.floor(S.chain.length/20),max=S.limit?Math.max(1,S.limit-1):Infinity;
+  botTimer=setTimeout(()=>botMove(no),Math.min(sec,max)*1000);
+}
+function send(a){
+  if(mode==='gast'){if(hostConn&&hostConn.open)hostConn.send(a)} else act('host',a);
+}
+
+// ---------- achtergrondfoto ----------
+const fotoCache=new Map();
+let fotoSleutel='';
+function eigenFoto(word){
+  const d=DB.get(norm(word));
+  const f=FOTOS.find(f=>f.namen.some(n=>n===norm(word)||(d&&DB.get(n)===d)));
+  return f&&/^(data:image\/|https:\/\/)/.test(f.src)?{src:f.src}:null;
+}
+// herkent of een Wikipedia-inleiding over een dier gaat
+const DIERWOORD=/zoogdier|diersoort|\bdier(en|soorten)?\b|huisdier|vogel|vis\b|vissen|vissoort|visachtig|reptiel|amfibie|insect|weekdier|geleedpotig|spinachtig|kreeftachtig|schaaldier|neteldier|ringworm|roofdier|knaagdier|hoefdier|evenhoevig|buideldier|primaten|\bapen\b|kever|vlinder|slang|hagedis|haai|kwal|\bspinnen\b|huisduif|gedomesticeerd|(honden|katten|paarden|runder|schapen|geiten|varkens|konijnen)ras|ras van de (hond|kat|paard)|[a-z]achtigen\b/i;
+const GEENDIER=/\bplant(en)?\b|plantensoort|\bboom\b|\bstruik\b|schimmel|paddenstoel|zwam\b/i;
+const hoofdletter=t=>t.startsWith('ij')?'IJ'+t.slice(2):t.charAt(0).toUpperCase()+t.slice(1);
+async function haalJson(url){
+  const r=await fetch(url);
+  if(!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function vraagWiki(params){
+  const q=new URLSearchParams({action:'query',format:'json',origin:'*',redirects:'1',prop:'pageimages|extracts|pageprops',
+    piprop:'thumbnail',pithumbsize:'900',pilimit:'max',exintro:'1',explaintext:'1',exlimit:'max',ppprop:'disambiguation',...params});
+  return (await haalJson('https://nl.wikipedia.org/w/api.php?'+q)).query||{};
+}
+function bruikbaar(p){
+  const begin=(p.extract||'').slice(0,500);
+  // een wetenschappelijke naam tussen haakjes, zoals (Garrulus glandarius), telt ook
+  const latijn=/\([A-Z][a-z]+ [a-z]{3,}( [a-z]+)?[;,)]/.test(begin);
+  return p.thumbnail&&!(p.pageprops&&'disambiguation' in p.pageprops)&&(DIERWOORD.test(begin)||latijn)&&!GEENDIER.test(begin.slice(0,200));
+}
+const alsFoto=p=>({src:p.thumbnail.source,bron:'https://nl.wikipedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_')),tekst:'Foto: Wikipedia (bron en maker)'});
+// woorden waarbij de gewone zoekweg niets of het verkeerde vindt (titels nagekeken op Wikipedia)
+const VOORKEUR={uil:'Uilen (orde)',rat:'Bruine rat',lamprei:'Prikken',papegaai:'Papegaaiachtigen',koolwitje:'Klein koolwitje',
+  tarantula:'Wolfspinnen',linx:'Euraziatische lynx',lynx:'Euraziatische lynx',teek:'Teken (dieren)'};
+// 1: de pagina met die naam, "Naam (dier)", … of het meervoud
+async function wikiTitel(word){
+  const t=hoofdletter(word);
+  const meervoud=[t+'en',t+'s',t+t.slice(-1)+'en',t.replace(/(aa|ee|oo|uu)([^aeiou])$/,(m,k,c)=>k[0]+c)+'en',t.replace(/f$/,'ven').replace(/s$/,'zen')];
+  const titels=[...new Set([...(VOORKEUR[word]?[VOORKEUR[word]]:[]),t,...['dier','vogel','vis','insect','zoogdier'].map(x=>`${t} (${x})`),...meervoud])].filter(x=>x!==t+'n');
+  const data=await vraagWiki({titles:titels.join('|')});
+  const stap=(lijst,x)=>(lijst||[]).find(m=>m.from===x)?.to||x;
+  for(const titel of titels){
+    const doel=stap(data.redirects,stap(data.normalized,titel));
+    const p=Object.values(data.pages||{}).find(p=>p.title===doel);
+    if(p&&bruikbaar(p)) return alsFoto(p);
+  }
+  return null;
+}
+// 2: iNaturalist, een databank met natuurwaarnemingen; enkel foto's met een vrije CC-licentie
+async function natuurFoto(word){
+  const q=new URLSearchParams({q:word,locale:'nl',per_page:'30'});
+  const lijst=(await haalJson('https://api.inaturalist.org/v1/taxa/autocomplete?'+q)).results||[];
+  const dieren=lijst.filter(r=>/^(Animalia|Mammalia|Aves|Reptilia|Amphibia|Actinopterygii|Insecta|Arachnida|Mollusca)$/.test(r.iconic_taxon_name)
+    &&r.default_photo&&r.default_photo.license_code&&r.default_photo.medium_url);
+  const w=norm(word);
+  // eerst exact dezelfde (Nederlandse of wetenschappelijke) naam; anders bij langere woorden
+  // een soort zoals "Bruine tandbaars" voor "tandbaars" (bij korte woorden gaf dat foute dieren)
+  const r=dieren.find(r=>[r.preferred_common_name,r.name].some(n=>n&&norm(n)===w))
+        ||(w.length>=6?dieren.find(r=>(r.preferred_common_name||'').toLowerCase().endsWith(' '+word)):null);
+  if(!r) return null;
+  return {src:r.default_photo.medium_url.replace('/medium.','/large.'),bron:'https://www.inaturalist.org/taxa/'+r.id,
+    tekst:`Foto: iNaturalist, ${r.default_photo.attribution}`};
+}
+// 3: zoeken op Wikipedia, enkel titels die (op) die naam (eindigen)
+async function wikiZoek(word){
+  const data=await vraagWiki({generator:'search',gsrsearch:`intitle:"${word}"`,gsrlimit:'10'});
+  const p=Object.values(data.pages||{}).sort((a,b)=>a.index-b.index).find(p=>{
+    const titel=p.title.toLowerCase().replace(/ \(.*\)$/,'');
+    return (titel===word||titel.endsWith(' '+word))&&bruikbaar(p);
+  });
+  return p?alsFoto(p):null;
+}
+// probeert de bronnen na elkaar, eerst met de getypte naam en dan met de andere namen van het dier
+async function zoekFoto(word){
+  const d=DB.get(norm(word));
+  const andere=d?[...DB].filter(([k,v])=>v===d&&k!==norm(word)).map(([k])=>k):[];
+  let fout=null;
+  for(const naam of [word.trim().toLowerCase(),...andere.slice(0,2)]){
+    for(const bron of [wikiTitel,natuurFoto,wikiZoek]){
+      try{const foto=await bron(naam);if(foto) return foto}catch(e){fout=e}
+    }
+  }
+  if(fout) throw fout;   // niet onthouden: later opnieuw proberen
+  return null;
+}
+async function toonFoto(word){
+  const key=word&&$('fotoAan').checked?norm(word):'';
+  if(key===fotoSleutel) return;
+  fotoSleutel=key;
+  const wis=()=>{$('bg').style.backgroundImage='';$('credit').hidden=true;document.body.classList.remove('metfoto')};
+  wis(); if(!key) return;
+  let foto=eigenFoto(word);
+  if(!foto){
+    if(fotoCache.has(key)) foto=fotoCache.get(key);
+    else try{foto=await zoekFoto(word);fotoCache.set(key,foto)}catch(e){return} // geen internet: gewoon zonder foto
+  }
+  if(!foto||fotoSleutel!==key) return;   // intussen kan er al een ander dier gezegd zijn
+  $('bg').style.backgroundImage=`url("${foto.src.replace(/["\\\n]/g,encodeURIComponent)}")`;
+  document.body.classList.add('metfoto');
+  $('credit').hidden=!foto.bron;if(foto.bron){$('credit').href=foto.bron;$('credit').textContent=foto.tekst}
+}
+
+// ---------- scherm ----------
+let seenTurn=-1, winShown=false;
+function showWin(){
+  if(!S||S.phase==='lobby'||!S.over){winShown=false;$('winScreen').hidden=true;return}
+  if(winShown) return;          // eenmaal weggeklikt blijft het weg
+  winShown=true;
+  if(mode==='solo'){
+    const n=S.chain.length;
+    $('winIcon').textContent=S.newRec?'🏆':'🐾';
+    $('winTitle').textContent=S.newRec?'Nieuw record!':'Spel voorbij';
+    $('winReason').textContent=S.msg;
+    $('winStats').textContent=`Je ketting telde ${dieren(n)}. `+(S.newRec?(S.oldRec?`Vorig record: ${dieren(S.oldRec)}.`:'Dit is je eerste record.'):`Jouw record (${recLabel(S.key)}): ${dieren(S.best)}.`);
+    $('winAgain').hidden=false;
+    $('winScreen').hidden=false;$('winAgain').focus();
+    return;
+  }
+  const winner=S.players.find(p=>!p.out);
+  const me=local()&&mode==='lokaal'||winner.cid===myId;
+  $('winIcon').textContent=me?'🏆':'🐾';
+  $('winTitle').textContent=mode==='lokaal'?`${winner.name} heeft gewonnen!`:(me?'Je hebt gewonnen!':`${winner.name} heeft gewonnen`);
+  $('winReason').textContent=S.msg;
+  $('winStats').textContent=`De ketting telde ${S.chain.length} ${S.chain.length===1?'dier':'dieren'}.`;
+  $('winAgain').hidden=mode==='gast';
+  $('winScreen').hidden=false;
+  $(mode==='gast'?'winClose':'winAgain').focus();
+}
+function render(){
+  if(!S) return;
+  if(S.phase==='lobby'){
+    screen('lobby');showWin();toonFoto();
+    $('code').textContent=code;
+    $('lobbyPlayers').replaceChildren(...S.players.map(p=>li(p.name+(p.cid===myId?' (jij)':''))));
+    $('go').hidden=mode!=='host';$('go').disabled=S.players.length<2;
+    $('lobbyMsg').textContent=mode==='host'
+      ?(S.players.length<2?'Wachten tot er iemand meedoet… Houd deze pagina open.':'Iedereen binnen? Start het spel.')
+      :'Wachten tot de spelleider start…';
+    return;
+  }
+  screen('game');
+  const prev=S.chain.at(-1), cur=S.players[S.turn], online=!local();
+  const myTurn=mode==='bot'?!cur.bot:(!online||cur.cid===myId);
+  $('prev').textContent=prev?prev.word:'—';
+  toonFoto(prev?.word);
+  $('need').textContent=prev?`Begin met de letter ${norm(prev.word).slice(-1).toUpperCase()}`:'Je mag met eender welk dier beginnen.';
+  const winner=S.players.find(p=>!p.out);
+  const solo=mode==='solo';
+  $('who').textContent=solo?(S.over?'🐾 Spel voorbij':`Dier nummer ${S.chain.length+1}`)
+    :S.over?`🏆 ${winner.name} wint!`:(mode==='bot'?(myTurn?'Jouw beurt!':'🤖 De bot denkt na…'):online&&myTurn?'Jouw beurt!':`Beurt: ${cur.name}`);
+  $('plTitle').textContent=solo?'Score':'Spelers';
+  $('players').replaceChildren(...(solo
+    ?[li(`Deze ronde: ${dieren(S.chain.length)}`),li(`Record (${recLabel(S.key)}): ${dieren(getRec(S.key))}`)]
+    :S.players.map((p,i)=>li(p.name+(online&&p.cid===myId?' (jij)':'')+(i===S.turn&&!S.over?' ◀':''),p.out?'out':''))));
+  $('chain').replaceChildren(...S.chain.map(c=>li(`${c.word} (${c.by})`)));
+  $('n').textContent=S.chain.length;
+  $('msg').textContent=S.msg;$('msg').className=S.cls;
+  $('form').hidden=S.over||!myTurn;
+  for(const e of $('form').querySelectorAll('input,button')) e.disabled=!!S.pending;
+  $('vote').hidden=!S.pending||(online&&myTurn);
+  $('voteInfo').textContent=S.pending?`Is "${S.pending.word}" een echt dier, specifiek genoeg en nog niet gezegd (ook niet onder een andere naam)? De klok staat stil.`:'';
+  $('waiting').hidden=S.over||!online||(myTurn&&!S.pending)||(!myTurn&&!!S.pending);
+  $('waiting').textContent=S.pending&&myTurn?'Wachten op het oordeel van je medespeler(s)…':`${cur.name} is aan het nadenken…`;
+  $('end').hidden=!S.over;
+  $('again').hidden=mode==='gast';$('again').textContent=mode==='lokaal'?'Opnieuw, zelfde spelers':'Opnieuw';$('back').textContent=online?'Spel verlaten':'Instellingen';
+  $('leave').hidden=!online||S.over;
+  if(S.turnNo!==seenTurn){seenTurn=S.turnNo;$('word').value='';if(myTurn&&!S.over)$('word').focus()}
+  showTimer();showWin();
+}
+function showTimer(){
+  $('timer').textContent=S&&S.phase==='spel'&&S.limit&&!S.over?'⏱ '+S.left:'';
+}
+setInterval(()=>{
+  if(!S) return;
+  // een gast telt zelf af vanaf de laatst ontvangen tijd
+  if(mode==='gast'&&clock) S.left=Math.max(0,Math.ceil((clock-Date.now())/1000));
+  showTimer();
+},250);
+
+// ---------- verbinding ----------
+function loadPeer(){
+  if(window.Peer) return Promise.resolve();
+  return new Promise((ok,fail)=>{
+    const s=document.createElement('script');s.src=PEER_URL;
+    s.onload=ok;s.onerror=()=>{s.remove();fail()};document.head.append(s);
+  });
+}
+function reset(text){
+  stopClock();clearTimeout(botTimer);botTimer=null;
+  const p=peer;peer=null;hostConn=null;conns=new Map();S=null;clock=null;seenTurn=-1;myId='host';
+  if(p) p.destroy();
+  winShown=false;$('winScreen').hidden=true;toonFoto();
+  $('start').disabled=false;screen('setup');showMode();setupMsg(text||'');
+}
+function newCode(){
+  const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint32Array(6)),n=>abc[n%abc.length]).join('');
+}
+function uniqueName(n){
+  let name=n,i=2;while(S.players.some(p=>p.name===name)) name=`${n} ${i++}`;return name;
+}
+function hostGame(){
+  code=newCode();
+  const p=peer=new Peer(PREFIX+code,ICE);
+  p.on('open',()=>{
+    if(peer!==p) return;
+    myId='host';S=newState([{name:myName()||'Speler 1',cid:'host',out:false}]);render();
+  });
+  p.on('connection',c=>{
+    const cid=c.peer;
+    c.on('data',d=>{
+      if(peer!==p||!S||!d) return;
+      if(d.type==='join'&&!conns.has(cid)){
+        if(S.phase!=='lobby'||S.players.length>=12){c.send({type:'refused',reason:'Dit spel is al bezig of zit vol.'});return}
+        conns.set(cid,c);
+        S.players.push({name:uniqueName(String(d.name||'').trim().slice(0,20)||`Speler ${S.players.length+1}`),cid,out:false});
+        update();
+      } else if(conns.get(cid)===c) act(cid,d);
+    });
+    const gone=()=>{
+      if(peer!==p||conns.get(cid)!==c) return;
+      conns.delete(cid);
+      const i=S.players.findIndex(x=>x.cid===cid);if(i<0) return;
+      if(S.phase==='lobby') S.players.splice(i,1);
+      else {eliminate(i,'Spel verlaten of verbinding verbroken.');S.players[i].cid=null}
+      update();
+    };
+    c.on('close',gone);c.on('error',gone);
+  });
+  // verliest de pagina het contact met de kennismakingsserver, dan vinden nieuwe spelers je niet meer
+  p.on('disconnected',()=>{if(peer===p&&!p.destroyed)setTimeout(()=>{if(peer===p&&!p.destroyed)try{p.reconnect()}catch(e){}},1000)});
+  p.on('error',e=>{
+    if(peer!==p) return;
+    if(e.type==='unavailable-id'){p.destroy();hostGame()}
+    else if(!S) reset(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'
+      ?'Geen contact met de kennismakingsserver (PeerJS). Controleer je internet, of probeer het over een minuut opnieuw.'
+      :'Het spel aanmaken mislukte ('+e.type+'). Probeer opnieuw.');
+  });
+}
+// Vertrekt de spelleider, dan win je als jij als enige andere speler overbleef
+function hostLeft(){
+  if(!S||S.phase!=='spel') return false;
+  if(S.over) return true;       // uitslag blijft gewoon staan
+  const rest=S.players.filter(p=>!p.out&&p.cid!=='host');
+  if(rest.length!==1||rest[0].cid!==myId) return false;
+  S.players.forEach(p=>{if(p.cid!==myId)p.out=true});
+  Object.assign(S,{over:true,pending:null,msg:'De spelleider heeft het spel verlaten.',cls:'bad'});
+  clock=null;render();return true;
+}
+function joinGame(){
+  code=$('joincode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const p=peer=new Peer(undefined,ICE);
+  const lost=text=>{if(peer===p) reset(text)};
+  let fase='server';   // server -> zoeken -> rechtstreeks -> binnen
+  const redenen={
+    server:'Geen contact met de kennismakingsserver (PeerJS). Controleer je internet, of probeer het over een minuut opnieuw.',
+    zoeken:'De spelleider werd niet bereikt. Controleer of de code klopt en of de spelleider de pagina nog open heeft.',
+    rechtstreeks:'De spelleider is gevonden, maar jullie toestellen konden geen rechtstreekse verbinding maken. Jullie netwerken laten dat niet toe (vaak mobiele data of een school- of bedrijfsnetwerk).'
+      +(TURN.length?' Ook de tussenserver hielp niet: probeer een ander netwerk.':' Probeer hetzelfde wifi-netwerk, of voeg een tussenserver toe.'),
+    binnen:'Verbonden, maar de spelleider antwoordde niet. Vraag de spelleider de pagina te herladen en een nieuwe code te maken.'};
+  const timeout=setTimeout(()=>{if(!S) lost(redenen[fase])},20000);
+  p.on('open',()=>{
+    fase='zoeken';
+    const c=hostConn=p.connect(PREFIX+code,{reliable:true});
+    // de verbinding zelf: dit toont of het rechtstreekse verbinden mislukt
+    const kijk=setInterval(()=>{
+      const pc=c.peerConnection;
+      if(pc&&fase==='zoeken') fase='rechtstreeks';
+      if(!pc||S||peer!==p){if(S||peer!==p)clearInterval(kijk);return}
+      if(pc.iceConnectionState==='failed'){clearInterval(kijk);clearTimeout(timeout);lost(redenen.rechtstreeks)}
+    },500);
+    c.on('open',()=>{fase='binnen';clearInterval(kijk);c.send({type:'join',name:myName()})});
+    c.on('data',d=>{
+      if(peer!==p||!d) return;
+      if(d.type==='refused'){clearTimeout(timeout);lost(d.reason);return}
+      if(d.type==='state'){
+        clearTimeout(timeout);S=d.state;myId=d.you;
+        clock=S.limit&&!S.pending&&!S.over?Date.now()+S.left*1000:null;
+        render();
+      }
+    });
+    c.on('close',()=>{if(peer===p&&!hostLeft()) lost('De verbinding met de spelleider is verbroken.')});
+  });
+  p.on('error',e=>{
+    if(S&&S.over) return;
+    clearTimeout(timeout);
+    lost(e.type==='peer-unavailable'?'Geen spel gevonden met die code. Controleer de code, en of de spelleider de pagina nog open heeft.'
+      :(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed')?redenen.server
+      :'Verbindingsfout ('+e.type+'). Probeer opnieuw.');
+  });
+}
+
+// ---------- knoppen ----------
+$('start').onclick=async()=>{
+  mode=$('mode').value;
+  if(mode==='bot'){
+    S=newState([{name:'Jij',cid:'host',out:false},{name:'🤖 Bot',cid:'bot',bot:true,out:false}]);S.bot=$('botNiveau').value;
+    seenTurn=-1;begin();return;
+  }
+  if(mode==='solo'){
+    S=newState([{name:'Jij',cid:'p0',out:false}]);S.key=recKey();
+    seenTurn=-1;begin();return;
+  }
+  if(mode==='lokaal'){
+    S=newState([...$('names').children].map((e,i)=>({name:e.value.trim()||'Speler '+(i+1),cid:'p'+i,out:false})));
+    seenTurn=-1;begin();return;
+  }
+  if(mode==='gast'&&!$('joincode').value.trim()){setupMsg('Vul eerst de spelcode in.');return}
+  $('start').disabled=true;setupMsg('Verbinden…');
+  try{await loadPeer()}catch(e){reset('Online spelen lukt niet: geen internet, of de verbindingsbibliotheek wordt geblokkeerd.');return}
+  mode==='host'?hostGame():joinGame();
+};
+$('go').onclick=()=>{if(mode==='host'&&S.players.length>=2)begin()};
+$('cancel').onclick=()=>reset();
+$('leave').onclick=()=>reset();
+$('back').onclick=()=>reset();
+$('again').onclick=()=>{
+  if(mode==='host'){
+    S.players=S.players.filter(p=>p.cid);
+    if(S.players.length<2){S.phase='lobby';S.over=false;update();return}
+  }
+  begin();
+};
+$('winClose').onclick=()=>{$('winScreen').hidden=true};
+$('winAgain').onclick=()=>$('again').onclick();
+// pagina sluiten telt als het spel verlaten
+window.addEventListener('pagehide',()=>{if(peer)peer.destroy()});
+$('giveup').onclick=()=>send({type:'giveup'});
+$('yes').onclick=()=>send({type:'vote',ok:true,word:S.pending?.word});
+$('no').onclick=()=>send({type:'vote',ok:false,word:S.pending?.word});
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const word=$('word').value.trim();
+  send({type:'word',word});$('word').select();
+};
+window.addEventListener('beforeunload',e=>{if(mode!=='lokaal'&&mode!=='solo'&&peer&&S)e.preventDefault()});
+openSetup('lokaal');screen('home');updateHome();
+}
+if(typeof module!=='undefined') module.exports={beoordeel,sluitAan,DB};
+</script>
+</body>
+</html>
