@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dierenketting</title>
+<title>Dierenketting 4.0</title>
 <style>
 :root{--bg:#f3f1e7;--card:#fff;--ink:#1f2a1f;--soft:#667063;--acc:#2f6b3f;--bad:#a8322a;--line:#d9d6c6}
 @media(prefers-color-scheme:dark){:root{--bg:#141a15;--card:#1e261f;--ink:#eef0e6;--soft:#a3ad9f;--acc:#5fae74;--bad:#ef7d72;--line:#354036}}
@@ -43,6 +43,10 @@ button{cursor:pointer}
 #setupTitle{margin:6px 0 4px;font-size:1.3em}
 ol{padding-left:24px;margin:6px 0}
 .out{text-decoration:line-through;color:var(--soft)}
+#pollBox{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+#pollVote{border:2px solid var(--bad);border-radius:12px;padding:12px;margin-top:8px}
+#pollVote b{display:block;font-size:1.1em}
+#pollNote{font-weight:600;color:var(--soft)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -122,6 +126,21 @@ ol{padding-left:24px;margin:6px 0}
 <p id="voteInfo" class="soft"></p>
 <div class="row"><button id="yes" class="primary">Goedkeuren</button><button id="no">Afkeuren</button></div>
 </div>
+<div id="pollBox" hidden>
+<button id="pollOpen" type="button">🚩 Iemand speelt vals</button>
+<div id="pollNew" hidden>
+<label for="pollTarget">Wie speelt vals?</label>
+<select id="pollTarget"></select>
+<p class="soft">De andere spelers stemmen anoniem. Alleen als ze het <b>allemaal</b> eens zijn, gaat de speler eruit. Die speler krijgt de peiling zelf niet te zien.</p>
+<div class="row"><button id="pollGo" class="primary" type="button">Start peiling</button><button id="pollCancel" type="button">Annuleren</button></div>
+</div>
+<div id="pollVote" hidden>
+<b id="pollTitle"></b>
+<p id="pollStatus" class="soft"></p>
+<div class="row"><button id="pollYes" class="primary" type="button">Ja, dit klopt</button><button id="pollNo" type="button">Nee</button></div>
+</div>
+<p id="pollNote" aria-live="polite" hidden></p>
+</div>
 <p id="waiting" class="soft" hidden></p>
 <div id="end" hidden><div class="row"><button id="again" class="primary">Opnieuw</button><button id="back">Instellingen</button><button id="menu2">Menu</button></div></div>
 </div>
@@ -188,7 +207,7 @@ function load(text,type){
     for(const n of names) if(!DB.has(n)) DB.set(n,entry);
   }
 }
-const EIGEN = /*EIGEN-START*/[{"namen":"rob|zeehond","type":"specifiek"},{"namen":"stierkikker|brulkikker","type":"specifiek"},{"namen":"daas|steekvlieg","type":"specifiek"},{"namen":"lijger","type":"specifiek"},{"namen":"oorworm|oorwurm|tenenknijper","type":"specifiek"},{"namen":"scheit","type":"specifiek"},{"namen":"bastaardkikker","type":"specifiek"},{"namen":"zezel","type":"specifiek"},{"namen":"zeebrapaard","type":"specifiek"},{"namen":"gaap","type":"specifiek"},{"namen":"zebrapaard","type":"specifiek"},{"namen":"ijsvogelvlinder","type":"specifiek"},{"namen":"kleine ijsvogelvlinder","type":"specifiek"},{"namen":"grote ijsvogelvlinder","type":"specifiek"},{"namen":"geelwangschildpad","type":"specifiek"},{"namen":"reuzenduizendpoot","type":"specifiek"},{"namen":"rosse eekhoorn|rode eekhoorn","type":"specifiek"},{"namen":"kever","type":"algemeen"},{"namen":"eenoogkreeft|roeipootkreeft","type":"specifiek"},{"namen":"zeekoe|lamantijn","type":"specifiek"},{"namen":"rund","type":"specifiek"},{"namen":"leguaan","type":"specifiek"},{"namen":"lentelangpoot","type":"specifiek"},{"namen":"zeeanemoon|anemoon","type":"specifiek"},{"namen":"trips","type":"specifiek"},{"namen":"halsbandpekari|pekari|navelzwijn","type":"specifiek"},{"namen":"keizerspinguïn","type":"specifiek"},{"namen":"stekelaal","type":"specifiek"},{"namen":"gup|guppie","type":"specifiek"},{"namen":"goudkopleeuwaapje","type":"specifiek"},{"namen":"uilaap|nachtaap|doeroecoeli","type":"specifiek"},{"namen":"spookdier|spookdiertje","type":"specifiek"},{"namen":"rivierotter","type":"specifiek"},{"namen":"nijlantilope","type":"specifiek"}]/*EIGEN-END*/;
+const EIGEN = /*EIGEN-START*/[{"namen":"rob|zeehond","type":"specifiek"},{"namen":"stierkikker|brulkikker","type":"specifiek"},{"namen":"daas|steekvlieg","type":"specifiek"},{"namen":"lijger","type":"specifiek"},{"namen":"oorworm|oorwurm|tenenknijper","type":"specifiek"},{"namen":"scheit","type":"specifiek"},{"namen":"bastaardkikker","type":"specifiek"},{"namen":"zezel","type":"specifiek"},{"namen":"zeebrapaard","type":"specifiek"},{"namen":"gaap","type":"specifiek"},{"namen":"zebrapaard","type":"specifiek"},{"namen":"ijsvogelvlinder","type":"specifiek"},{"namen":"kleine ijsvogelvlinder","type":"specifiek"},{"namen":"grote ijsvogelvlinder","type":"specifiek"},{"namen":"geelwangschildpad","type":"specifiek"},{"namen":"reuzenduizendpoot","type":"specifiek"},{"namen":"rosse eekhoorn|rode eekhoorn","type":"specifiek"},{"namen":"kever","type":"algemeen"},{"namen":"eenoogkreeft|roeipootkreeft","type":"specifiek"},{"namen":"zeekoe|lamantijn","type":"specifiek"},{"namen":"rund","type":"specifiek"},{"namen":"leguaan","type":"specifiek"},{"namen":"lentelangpoot","type":"specifiek"},{"namen":"zeeanemoon|anemoon","type":"specifiek"},{"namen":"trips","type":"specifiek"},{"namen":"halsbandpekari|pekari|navelzwijn","type":"specifiek"},{"namen":"keizerspinguïn","type":"specifiek"},{"namen":"stekelaal","type":"specifiek"},{"namen":"gup|guppie","type":"specifiek"},{"namen":"goudkopleeuwaapje","type":"specifiek"},{"namen":"uilaap|nachtaap|doeroecoeli","type":"specifiek"},{"namen":"spookdier|spookdiertje","type":"specifiek"},{"namen":"rivierotter","type":"specifiek"},{"namen":"nijlantilope","type":"specifiek"},{"namen":"reuzenmiereneter","type":"specifiek"},{"namen":"echidna|mierenegel","type":"specifiek"},{"namen":"roodkopgier","type":"specifiek"},{"namen":"saki","type":"specifiek"},{"namen":"glaskikker","type":"specifiek"},{"namen":"salamander","type":"groep"},{"namen":"loopkever","type":"algemeen"},{"namen":"landschildpad","type":"groep"},{"namen":"strekspin","type":"specifiek"},{"namen":"mens","type":"specifiek"}]/*EIGEN-END*/;
 function vulAan(lijst){
   for(const {namen,type} of lijst){
     const n=namen.split('|').map(norm).filter(Boolean); if(!n.length) continue;
@@ -300,7 +319,7 @@ const myName=()=>$('myname').value.trim().slice(0,20);
 // ---------- spelverloop (lokaal en host) ----------
 function newState(players){
   return {phase:'lobby',players,turn:0,chain:[],used:[],strict:$('strict').value==='streng',limit:+$('limit').value,
-          left:0,over:false,pending:null,msg:'',cls:'',turnNo:0};
+          left:0,over:false,pending:null,poll:null,pollNote:null,msg:'',cls:'',turnNo:0};
 }
 function say(t,c){S.msg=t;S.cls=c||''}
 function stopClock(){clearInterval(tick);tick=null}
@@ -314,7 +333,7 @@ function startClock(){
 }
 function begin(){
   S.players.forEach(p=>p.out=false);
-  Object.assign(S,{phase:'spel',turn:0,chain:[],used:[],over:false,pending:null,msg:'',cls:'',left:S.limit,turnNo:S.turnNo+1,newRec:false});
+  Object.assign(S,{phase:'spel',turn:0,chain:[],used:[],over:false,pending:null,poll:null,pollNote:null,msg:'',cls:'',left:S.limit,turnNo:S.turnNo+1,newRec:false});
   startClock();update();
 }
 function nextTurn(){
@@ -342,6 +361,7 @@ function accept(word,id){
 // Elke actie komt hier binnen, met de id van het toestel dat ze stuurt
 function act(from,a){
   if(!S||S.phase!=='spel'||S.over||!a) return;
+  if(a.type==='pollstart'||a.type==='pollvote'){pollAct(from,a);update();return}
   const myTurn=mode==='bot'?(from==='bot')===!!S.players[S.turn].bot:(local()||S.players[S.turn].cid===from);
   if(a.type==='word'&&myTurn&&!S.pending){
     const word=String(a.word||'').trim().slice(0,60);
@@ -362,8 +382,43 @@ function act(from,a){
   }
   update();
 }
+// ---------- peiling: valsspelen ----------
+// Alleen online. De beschuldigde krijgt de peiling nooit te zien: de spelleider stuurt hem een staat zonder peiling.
+const actief=()=>S.players.filter(p=>!p.out);
+function pollAct(from,a){
+  if(mode!=='host') return;
+  const ik=S.players.find(p=>p.cid===from&&!p.out);
+  if(!ik) return;
+  if(a.type==='pollstart'){
+    const doel=S.players.find(p=>p.cid===a.target&&!p.out);
+    if(!doel||doel.cid===from||S.poll||S.pending||actief().length<3) return;
+    S.poll={target:doel.cid,by:from,votes:{[from]:true}};S.pollNote=null;
+  } else if(S.poll&&from!==S.poll.target&&!(from in S.poll.votes)){
+    S.poll.votes[from]=a.ok===true;
+  }
+}
+function checkPoll(){
+  const P=S.poll; if(!P) return;
+  const i=S.players.findIndex(p=>p.cid===P.target);
+  if(i<0||S.players[i].out){S.poll=null;return}
+  const naam=S.players[i].name, stemmers=actief().filter(p=>p.cid!==P.target);
+  if(stemmers.length<2){S.poll=null;S.pollNote={tekst:`De peiling over ${naam} is afgebroken: er zijn te weinig spelers over.`,target:P.target};return}
+  if(stemmers.some(p=>P.votes[p.cid]===false)){
+    S.poll=null;S.pollNote={tekst:`De peiling over ${naam} is mislukt: de stemming was niet unaniem. Er verandert niets.`,target:P.target};return}
+  if(stemmers.every(p=>P.votes[p.cid]===true)){
+    S.poll=null;S.pollNote=null;
+    eliminate(i,`Unaniem beslist dat ${naam} vals speelt.`);
+    if(!S.over) startClock();
+  }
+}
+// wat een bepaald toestel te zien krijgt
+function viewFor(cid){
+  if((S.poll&&S.poll.target===cid)||(S.pollNote&&S.pollNote.target===cid)) return {...S,poll:null,pollNote:null};
+  return S;
+}
 function update(){
-  if(mode==='host') for(const [cid,c] of conns) if(c.open) c.send({type:'state',state:S,you:cid});
+  if(mode==='host'&&S&&S.poll) checkPoll();
+  if(mode==='host') for(const [cid,c] of conns) if(c.open) c.send({type:'state',state:viewFor(cid),you:cid});
   render();planBot();
 }
 // ---------- de bot ----------
@@ -563,7 +618,30 @@ function render(){
   $('again').hidden=mode==='gast';$('again').textContent=mode==='lokaal'?'Opnieuw, zelfde spelers':'Opnieuw';$('back').textContent=online?'Spel verlaten':'Instellingen';
   $('leave').hidden=!online||S.over;
   if(S.turnNo!==seenTurn){seenTurn=S.turnNo;$('word').value='';if(myTurn&&!S.over)$('word').focus()}
+  renderPoll();
   showTimer();showWin();
+}
+function renderPoll(){
+  const online=!local();
+  const P=online&&S.poll&&S.poll.target!==myId?S.poll:null;   // de beschuldigde ziet niets
+  const note=online&&S.pollNote&&S.pollNote.target!==myId?S.pollNote.tekst:'';
+  const ik=S.players.find(p=>p.cid===myId&&!p.out);
+  const kan=online&&!S.over&&!!ik&&actief().length>=3&&!S.pending;
+  $('pollBox').hidden=!online||S.over||!ik;
+  $('pollOpen').hidden=!kan||!!P;
+  if(!kan||P) $('pollNew').hidden=true;
+  $('pollVote').hidden=!P||!ik;
+  $('pollNote').hidden=!note||!!P;$('pollNote').textContent=note;
+  if(P&&ik){
+    const doel=S.players.find(p=>p.cid===P.target);
+    const stemmers=actief().filter(p=>p.cid!==P.target);
+    const ja=stemmers.filter(p=>P.votes[p.cid]===true).length;
+    const gestemd=myId in P.votes;
+    $('pollTitle').textContent=`${doel?doel.name:'Een speler'} speelt vals.`;
+    $('pollStatus').textContent=(gestemd?`Je stem is genoteerd (${P.votes[myId]?'ja':'nee'}). `:'Klopt dit? ')
+      +`${ja} van de ${stemmers.length} zeggen ja. De speler gaat er alleen uit als iedereen ja zegt.`;
+    $('pollYes').disabled=$('pollNo').disabled=gestemd;
+  }
 }
 function showTimer(){
   $('timer').textContent=S&&S.phase==='spel'&&S.limit&&!S.over?'⏱ '+S.left:'';
@@ -724,6 +802,15 @@ $('winAgain').onclick=()=>$('again').onclick();
 // pagina sluiten telt als het spel verlaten
 window.addEventListener('pagehide',()=>{if(peer)peer.destroy()});
 $('giveup').onclick=()=>send({type:'giveup'});
+$('pollOpen').onclick=()=>{
+  const lijst=S.players.filter(p=>!p.out&&p.cid!==myId);
+  $('pollTarget').replaceChildren(...lijst.map(p=>new Option(p.name,p.cid)));
+  $('pollOpen').hidden=true;$('pollNew').hidden=false;
+};
+$('pollCancel').onclick=()=>{$('pollNew').hidden=true;$('pollOpen').hidden=false};
+$('pollGo').onclick=()=>{send({type:'pollstart',target:$('pollTarget').value});$('pollNew').hidden=true;$('pollOpen').hidden=false};
+$('pollYes').onclick=()=>send({type:'pollvote',ok:true});
+$('pollNo').onclick=()=>send({type:'pollvote',ok:false});
 $('yes').onclick=()=>send({type:'vote',ok:true,word:S.pending?.word});
 $('no').onclick=()=>send({type:'vote',ok:false,word:S.pending?.word});
 $('form').onsubmit=e=>{
